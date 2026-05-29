@@ -1,0 +1,35 @@
+# Database
+backend/ats.db
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+backend/venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# Claude local settings
+.claude/settings.local.json
+
+# Logs & local artifacts
+uvicorn.log
+paths.txt
+frontend/test-output.css
+
+# OS
+.DS_Store
+Thumbs.db

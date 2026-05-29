@@ -1,0 +1,46 @@
+<nav class="flex flex-col w-60 shrink-0 h-screen" style="background:var(--surface-sidebar); border-right:1px solid var(--surface-border);">
+
+  <div class="px-4 pt-5 pb-4" style="border-bottom:1px solid var(--surface-border-subtle);">
+    <span class="font-bold text-base tracking-tight" style="color:var(--text-primary);">ATS<sup style="font-size:0.6em; font-weight:600; vertical-align:super; margin-left:1px; color:var(--text-muted);">Lite</sup></span>
+  </div>
+
+  <!-- Nav links -->
+  <div class="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
+    @for (item of nav; track item.path) {
+      <a
+        [routerLink]="item.locked ? null : item.path"
+        [routerLinkActive]="item.locked ? '' : 'nav-active'"
+        [routerLinkActiveOptions]="{ exact: false }"
+        class="nav-item"
+        [class.nav-locked]="item.locked"
+      >
+        <i class="pi {{ item.icon }} text-sm w-4 text-center shrink-0"></i>
+        <span class="flex-1">{{ item.label }}</span>
+        @if (item.badge) {
+          <span class="ml-auto text-xs font-semibold px-1.5 py-0.5 rounded-full" style="background:color-mix(in srgb, var(--brand) 25%, transparent);color:var(--brand);">{{ item.badge }}</span>
+        }
+        @if (item.locked) {
+          <i class="pi pi-lock ml-auto text-xs" style="color:var(--text-faint);"></i>
+        }
+      </a>
+    }
+  </div>
+
+  <!-- Bottom -->
+  <div class="px-3 pb-4 space-y-2" style="border-top:1px solid var(--surface-border-subtle);padding-top:0.75rem;">
+    @if (syncMsg()) {
+      <p class="text-xs text-center" style="color:#818cf8;">{{ syncMsg() }}</p>
+    }
+    <button
+      (click)="sync()"
+      [disabled]="syncing()"
+      class="sync-btn w-full flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium transition-colors"
+      style="background:color-mix(in srgb, var(--brand) 15%, transparent); border:1px solid color-mix(in srgb, var(--brand) 35%, transparent); color:var(--text-primary);"
+      [style.opacity]="syncing() ? '0.6' : '1'"
+      [style.cursor]="syncing() ? 'not-allowed' : 'pointer'">
+      <i class="pi pi-refresh text-sm" [class.animate-spin]="syncing()"></i>
+      {{ syncing() ? 'Syncing…' : 'Sync Jobs' }}
+    </button>
+  </div>
+
+</nav>

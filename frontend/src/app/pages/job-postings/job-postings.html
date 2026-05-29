@@ -1,0 +1,248 @@
+<div class="space-y-5 max-w-7xl mx-auto">
+  <!-- Header -->
+  <div class="flex items-center justify-between">
+    <p class="text-slate-400 text-sm">{{ filtered().length }} jobs found</p>
+    <div class="flex items-center gap-2">
+      <button (click)="view.set('kanban')" class="btn-ghost" [class.text-white]="view()==='kanban'" [class.bg-white/10]="view()==='kanban'">
+        <i class="pi pi-th-large"></i>
+      </button>
+      <button (click)="view.set('table')" class="btn-ghost" [class.text-white]="view()==='table'" [class.bg-white/10]="view()==='table'">
+        <i class="pi pi-list"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="flex flex-wrap gap-3">
+    <input
+      [ngModel]="search()" (ngModelChange)="search.set($event)"
+      placeholder="Search title or company…"
+      class="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-500"
+    />
+    <input
+      [ngModel]="locationFilter()" (ngModelChange)="locationFilter.set($event)"
+      placeholder="Location…"
+      class="w-40 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-500"
+    />
+    <label class="flex items-center gap-2 text-sm text-slate-400 cursor-pointer select-none">
+      <input type="checkbox" [ngModel]="visaOnly()" (ngModelChange)="visaOnly.set($event)" class="accent-indigo-500" />
+      H1B Sponsor only
+    </label>
+    <label class="flex items-center gap-2 text-sm text-slate-400 cursor-pointer select-none">
+      <input type="checkbox" [ngModel]="hideTracked()" (ngModelChange)="hideTracked.set($event)" class="accent-indigo-500" />
+      Hide tracked
+    </label>
+  </div>
+
+  <!-- Table view -->
+  @if (view() === 'table') {
+    @if (loading()) {
+      <div class="card text-center py-12 text-slate-500">Loading jobs…</div>
+    } @else if (filtered().length === 0) {
+      <div class="card text-center py-12 text-slate-500">No jobs match your filters. Try syncing!</div>
+    } @else {
+      <!-- Source tabs -->
+      <div class="flex items-end gap-1 border-b border-white/8 overflow-x-auto">
+        <!-- All sources tab -->
+        <button
+          (click)="activeSourceTab.set('')"
+          class="flex items-center gap-1.5 px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px shrink-0"
+          [class.border-indigo-500]="activeTabResolved() === ''"
+          [class.text-white]="activeTabResolved() === ''"
+          [class.border-transparent]="activeTabResolved() !== ''"
+          [class.text-slate-500]="activeTabResolved() !== ''"
+        >
+          All sources
+          <span class="text-xs opacity-60">{{ filtered().length }}</span>
+        </button>
+
+        @for (src of tableSources(); track src) {
+          <div
+            class="flex items-center gap-1 border-b-2 -mb-px shrink-0 transition-colors"
+            [class.border-indigo-500]="activeTabResolved() === src"
+            [class.border-transparent]="activeTabResolved() !== src"
+          >
+            <button
+              (click)="activeSourceTab.set(src)"
+              class="px-3 py-2 text-sm font-medium transition-colors"
+              [class.text-white]="activeTabResolved() === src"
+              [class.text-slate-500]="activeTabResolved() !== src"
+            >
+              {{ src }}
+              <span class="ml-1 text-xs opacity-60">{{ jobsBySourceTab(src).length }}</span>
+            </button>
+            <label class="flex items-center pr-2 cursor-pointer" [title]="'Filter to ' + src">
+              <input
+                type="checkbox"
+                [checked]="sourceFilters().has(src)"
+                (change)="toggleSource(src)"
+                class="accent-indigo-500 w-3 h-3"
+              />
+            </label>
+          </div>
+        }
+      </div>
+
+      <div class="card overflow-hidden p-0">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-white/8 text-left text-slate-400 text-xs uppercase tracking-wider">
+              <th class="px-4 py-3 font-medium w-10">#</th>
+              <th class="px-5 py-3 font-medium">Role</th>
+              <th class="px-5 py-3 font-medium">Company</th>
+              <th class="px-5 py-3 font-medium hidden md:table-cell">Location</th>
+              <th class="px-5 py-3 font-medium hidden lg:table-cell">Salary</th>
+              <th class="px-5 py-3 font-medium hidden lg:table-cell">Posted</th>
+              <th class="px-5 py-3 font-medium">Visa</th>
+              <th class="px-5 py-3 font-medium"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (group of tableGroups(); track group.source) {
+              @if (showGroupHeaders()) {
+                <tr [style.background]="sourceMeta(group.source).bg" class="cursor-pointer select-none" (click)="toggleCollapse(group.source)">
+                  <td colspan="8" class="px-5 py-2.5">
+                    <div class="flex items-center justify-center gap-2">
+                      <span class="w-4 h-4 shrink-0" [innerHTML]="sourceMeta(group.source).logo"></span>
+                      <span class="text-xs font-semibold uppercase tracking-widest" [style.color]="sourceMeta(group.source).color">{{ group.source }}</span>
+                      <span class="text-xs text-slate-600">{{ group.jobs.length }}</span>
+                      <i class="pi text-xs text-slate-600 ml-1"
+                         [class.pi-chevron-down]="!collapsedSources().has(group.source)"
+                         [class.pi-chevron-right]="collapsedSources().has(group.source)"></i>
+                    </div>
+                  </td>
+                </tr>
+              }
+              @if (!collapsedSources().has(group.source)) {
+                @for (job of group.jobs; track job.id; let i = $index) {
+                <tr class="border-b border-white/5 last:border-0 hover:bg-white/3 transition-colors cursor-pointer border-l-2"
+                    [style.border-left-color]="sourceMeta(group.source).color"
+                    (click)="openDetail(job)">
+                  <td class="px-4 py-3.5 text-slate-600 text-xs tabular-nums">{{ i + 1 }}</td>
+                  <td class="px-5 py-3.5">
+                    <div class="flex items-center gap-2">
+                      @if (job.is_new) { <span class="badge badge-new">New</span> }
+                      <span class="font-medium text-white">{{ job.title }}</span>
+                    </div>
+                  </td>
+                  <td class="px-5 py-3.5 text-slate-300">{{ job.company }}</td>
+                  <td class="px-5 py-3.5 text-slate-400 hidden md:table-cell">{{ job.location }}</td>
+                  <td class="px-5 py-3.5 text-slate-400 hidden lg:table-cell">{{ job.salary || '—' }}</td>
+                  <td class="px-5 py-3.5 text-slate-500 text-xs hidden lg:table-cell">{{ timeAgo(job.posted_date) }}</td>
+                  <td class="px-5 py-3.5">
+                    @if (job.visa_sponsor) {
+                      <span class="badge badge-offer">Yes</span>
+                    } @else {
+                      <span class="text-slate-600 text-xs">—</span>
+                    }
+                  </td>
+                  <td class="px-5 py-3.5">
+                    <a [href]="job.url" target="_blank" (click)="$event.stopPropagation()" class="text-indigo-400 hover:text-indigo-300 text-xs">
+                      <i class="pi pi-external-link"></i>
+                    </a>
+                  </td>
+                </tr>
+                }
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+
+  <!-- Kanban view -->
+  @if (view() === 'kanban') {
+    <div class="flex gap-4 overflow-x-auto pb-3">
+      @for (src of kanbanSources(); track src) {
+        <div class="glass min-w-[280px] max-w-[280px] flex-shrink-0 flex flex-col" style="max-height: calc(100vh - 260px);">
+          <div class="flex items-center justify-between px-3 pt-3 pb-2 border-b border-white/8">
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ src }}</p>
+            <span class="text-xs text-slate-600">{{ jobsBySource(src).length }}</span>
+          </div>
+          <div class="overflow-y-auto p-3 space-y-2 flex-1">
+            @if (jobsBySource(src).length === 0) {
+              <p class="text-slate-600 text-xs text-center py-6">No jobs</p>
+            }
+            @for (job of jobsBySource(src); track job.id) {
+              <div class="bg-white/5 rounded-lg p-3 cursor-pointer hover:bg-white/8 transition-colors border border-transparent hover:border-white/10" (click)="openDetail(job)">
+                <div class="flex items-start justify-between gap-2 mb-1">
+                  <p class="text-sm font-medium text-white leading-snug">{{ job.title }}</p>
+                  @if (job.is_new) { <span class="badge badge-new shrink-0">New</span> }
+                </div>
+                <p class="text-xs text-slate-400">{{ job.company }}</p>
+                <p class="text-xs text-slate-500 truncate">{{ job.location }}</p>
+                <div class="flex items-center justify-between mt-2">
+                  @if (job.salary) {
+                    <span class="text-xs text-indigo-400 truncate max-w-[160px]">{{ job.salary }}</span>
+                  } @else {
+                    <span></span>
+                  }
+                  @if (job.visa_sponsor) {
+                    <span class="badge badge-offer">H1B</span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Job detail modal -->
+@if (selectedJob()) {
+  <div class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" (click)="closeDetail()">
+    <div class="glass max-w-xl w-full p-6 space-y-4 max-h-[80vh] overflow-y-auto" (click)="$event.stopPropagation()">
+      <div class="flex items-start justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">{{ selectedJob()!.title }}</h2>
+          <p class="text-slate-400 text-sm">{{ selectedJob()!.company }} · {{ selectedJob()!.location }}</p>
+        </div>
+        <button (click)="closeDetail()" class="text-slate-500 hover:text-white"><i class="pi pi-times"></i></button>
+      </div>
+
+      @if (selectedJob()!.salary) {
+        <p class="text-indigo-400 text-sm font-medium">{{ selectedJob()!.salary }}</p>
+      }
+
+      <div class="flex gap-2 flex-wrap">
+        @if (selectedJob()!.visa_sponsor) { <span class="badge badge-offer">H1B Sponsor</span> }
+        @if (selectedJob()!.source) { <span class="badge badge-applied">{{ selectedJob()!.source }}</span> }
+      </div>
+
+
+      <div class="flex gap-3 pt-2 items-center">
+        <a [href]="selectedJob()!.url" target="_blank" class="btn-ghost flex-1 justify-center">
+          <i class="pi pi-external-link"></i> View Job
+        </a>
+        @if (trackedApp(selectedJob()!)) {
+          <select
+            [ngModel]="trackedApp(selectedJob()!)!.status"
+            (ngModelChange)="updateTrackedStatus(selectedJob()!, $event)"
+            class="px-3 py-2 rounded-lg text-sm text-slate-300 outline-none focus:border-indigo-500"
+            style="background:var(--surface-input); border:1px solid rgba(99,102,241,0.4); color:var(--text-primary);">
+            @for (s of statuses; track s) {
+              <option [value]="s">{{ s }}</option>
+            }
+          </select>
+          <span class="text-xs text-slate-500">Tracked</span>
+        } @else {
+          <select
+            [ngModel]="trackStatus()"
+            (ngModelChange)="trackAndAdd(selectedJob()!, $event)"
+            class="px-3 py-2 rounded-lg text-sm text-slate-300 outline-none focus:border-indigo-500"
+            style="background:var(--surface-input); border:1px solid var(--surface-border); color:var(--text-primary);">
+            @for (s of statuses; track s) {
+              <option [value]="s">{{ s }}</option>
+            }
+          </select>
+          <button (click)="addApplication(selectedJob()!)" class="btn-primary justify-center">
+            <i class="pi pi-plus"></i> Track
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+}

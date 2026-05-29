@@ -1,0 +1,118 @@
+<div class="space-y-6 max-w-7xl mx-auto">
+
+  <!-- Subtitle -->
+  <p class="text-slate-500 text-sm -mt-2">
+    @if (lastSynced()) { Last synced: today at {{ lastSynced() }} }
+    @if (newJobCount() > 0) {
+      · <span class="text-indigo-400">{{ newJobCount() }} new postings</span>
+    }
+  </p>
+
+  <!-- Stat cards -->
+  @if (stats()) {
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="card">
+        <p class="text-slate-400 text-xs uppercase tracking-wider mb-2">New Postings</p>
+        <p class="text-3xl font-bold text-white">{{ newJobCount() }}</p>
+        <p class="text-xs mt-1.5" style="color:#4ade80;">↑ {{ stats()!.new_jobs }} since yesterday</p>
+      </div>
+      <div class="card">
+        <p class="text-slate-400 text-xs uppercase tracking-wider mb-2">Applied</p>
+        <p class="text-3xl font-bold text-white">{{ (stats()!.applications['Applied'] || 0) + (stats()!.applications['Interview'] || 0) + (stats()!.applications['Offer'] || 0) }}</p>
+        <p class="text-slate-500 text-xs mt-1.5">actually submitted</p>
+      </div>
+      <div class="card">
+        <p class="text-slate-400 text-xs uppercase tracking-wider mb-2">Interviews</p>
+        <p class="text-3xl font-bold text-white">{{ stats()!.applications['Interview'] || 0 }}</p>
+        @if ((stats()!.applications['Interview'] || 0) > 0) {
+          <p class="text-xs mt-1.5" style="color:#f59e0b;">{{ stats()!.applications['Interview'] }} upcoming</p>
+        } @else {
+          <p class="text-slate-500 text-xs mt-1.5">none yet</p>
+        }
+      </div>
+      <div class="card">
+        <p class="text-slate-400 text-xs uppercase tracking-wider mb-2">Offers</p>
+        <p class="text-3xl font-bold text-white">{{ stats()!.applications['Offer'] || 0 }}</p>
+        @if ((stats()!.applications['Offer'] || 0) > 0) {
+          <p class="text-xs mt-1.5" style="color:#a855f7;">pending review</p>
+        } @else {
+          <p class="text-slate-500 text-xs mt-1.5">none yet</p>
+        }
+      </div>
+      <div class="card">
+        <p class="text-slate-400 text-xs uppercase tracking-wider mb-2">Response Rate</p>
+        <p class="text-3xl font-bold text-white">{{ responseRate() }}%</p>
+        @if (responseRate() >= 20) {
+          <p class="text-xs mt-1.5" style="color:#4ade80;">above average</p>
+        } @else {
+          <p class="text-slate-500 text-xs mt-1.5">keep applying</p>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      @for (i of [1,2,3,4,5]; track i) {
+        <div class="card h-24 animate-pulse" style="background:rgba(255,255,255,0.04);"></div>
+      }
+    </div>
+  }
+
+  <!-- Application Pipeline -->
+  <div>
+    <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">Application Pipeline</h2>
+    <div class="card p-0 overflow-hidden">
+      <div class="flex overflow-x-auto">
+        @for (col of pipeline; track col.status) {
+          <div class="min-w-[200px] flex-shrink-0 flex flex-col" style="border-right:1px solid var(--surface-border-subtle);">
+            <!-- Column header -->
+            <div class="flex items-center justify-between px-3 py-2.5" style="border-bottom:1px solid var(--surface-border-subtle);">
+              <span class="text-xs font-bold tracking-widest" [style.color]="resolveColor(col.color)">{{ col.label }}</span>
+              <span class="text-xs font-semibold text-slate-500">{{ stats()?.applications?.[col.status] ?? appsByStatus(col.status).length }}</span>
+            </div>
+            <!-- Cards -->
+            <div class="p-2.5 space-y-2 flex-1 min-h-[160px]">
+              @for (app of appsByStatus(col.status); track app.id) {
+                <div class="rounded-lg p-2.5 text-xs" style="background:var(--surface-item); border:1px solid var(--surface-border);">
+                  <div class="flex items-start justify-between gap-1 mb-1">
+                    <p class="font-semibold text-white leading-snug">{{ app.title }}</p>
+                    <span class="badge shrink-0 mt-0.5" [ngClass]="statusClass(col.status)" style="font-size:10px;padding:1px 7px;">{{ col.status }}</span>
+                  </div>
+                  <p class="text-slate-400">{{ app.company }}@if (app.location) { · {{ app.location }}}</p>
+                  @if (app.applied_date) {
+                    <p class="text-slate-600 mt-1">{{ timeAgo(app.applied_date) }}</p>
+                  }
+                </div>
+              }
+              @if (appsByStatus(col.status).length === 0) {
+                <p class="text-slate-700 text-xs text-center pt-8">—</p>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Activity -->
+  <div>
+    <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">Recent Activity</h2>
+    <div class="card p-0">
+      @if (recentActivity().length === 0) {
+        <p class="text-slate-500 text-sm p-6 text-center">No activity yet. Start tracking applications!</p>
+      }
+      @for (app of recentActivity(); track app.id) {
+        <div class="flex items-start gap-3 px-5 py-3.5" style="border-bottom:1px solid var(--surface-border);">
+          <span class="w-2 h-2 rounded-full mt-1.5 shrink-0" [style.background]="activityDot(app.status)"></span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm text-white">
+              <span class="font-medium">{{ app.status }}</span> — <span class="text-indigo-400">{{ app.company }}</span>
+            </p>
+            <p class="text-xs text-slate-500 mt-0.5">{{ app.title }}</p>
+          </div>
+          <p class="text-xs text-slate-600 shrink-0">{{ timeAgo(app.last_updated) }}</p>
+        </div>
+      }
+    </div>
+  </div>
+
+</div>

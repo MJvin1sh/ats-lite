@@ -1,0 +1,61 @@
+@use "tailwindcss";
+@import "primeicons/primeicons.css";
+
+@layer base {
+  :root {
+    --brand: #6366f1;
+    --brand-dim: #4f46e5;
+    --surface: #0f1117;
+    --surface-card: #1a1d2e;
+    --surface-border: rgba(255,255,255,0.08);
+    --text-primary: #f1f5f9;
+    --text-muted: #94a3b8;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--surface);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, sans-serif;
+    margin: 0;
+  }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+}
+
+@layer components {
+  .glass {
+    background: rgba(255,255,255,0.04);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--surface-border);
+    border-radius: 12px;
+  }
+
+  .card {
+    @apply glass p-5;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-interested  { @apply bg-blue-500/20 text-blue-300; }
+  .badge-applied     { @apply bg-indigo-500/20 text-indigo-300; }
+  .badge-interview   { @apply bg-purple-500/20 text-purple-300; }
+  .badge-offer       { @apply bg-green-500/20 text-green-300; }
+  .badge-rejected    { @apply bg-red-500/20 text-red-300; }
+  .badge-new         { @apply bg-yellow-500/20 text-yellow-300; }
+
+  .btn-primary {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium
+           bg-indigo-600 hover:bg-indigo-500 text-white transition-colors cursor-pointer;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm
+           text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer;
+  }
+}
