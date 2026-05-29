@@ -79,6 +79,8 @@ export class JobPostings implements OnInit {
     });
   });
 
+  allSourcesChecked = computed(() => this.sourceFilters().size === 0);
+
   toggleSource(src: string) {
     this.sourceFilters.update(set => {
       const next = new Set(set);
